@@ -1,4 +1,8 @@
 
+size_t char_to_lut_index(char c);
+void str_to_morse(char *str);
+
+
 // the . will be represented with 0 and -- will be represented with 1
 // the code will be stored starting from MSB
 // the length of the code will be stored in the last 3 bits encoding from 1 to 5 inclusive
@@ -48,12 +52,19 @@ const PROGMEM Morse lookup[] = {
 const uint8_t code_mask = 0b11111000;
 const uint8_t length_mask = ~code_mask;
 
+const int OUTPUT_PIN = LED_BUILTIN;
+const unsigned long DOT_PULSE_DURATION = 500;
+
+const char *str = "SOS";
+
+#define UNDEFINED_CHAR 256
+
 // comment this line in the final binary it's just used to make sure that
 // the program stores morse code for every supported char correctly
 // #define DEBUG
 
 #ifdef DEBUG
-void decode_morse(Morse code) {
+void decode_morse_debug(Morse code) {
   int length = code & length_mask;
   for (int i = 7; i >= 8 - length; i--) {
     int bit = bitRead(code, i);
@@ -66,7 +77,6 @@ void decode_morse(Morse code) {
   Serial.println();
 }
 #endif
-
 
 void setup() {
 
@@ -81,11 +91,62 @@ void setup() {
       Serial.print(char(i - ('Z' - 'A') - 1 + '0'));
     }
     Serial.print(" ");
-    decode_morse(code);
+    decode_morse_debug(code);
   }
   #endif
+
+  pinMode(OUTPUT_PIN, OUTPUT);
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
+  str_to_morse(str);
+}
+
+
+// takes a given characters and returns the its index in the LUT
+size_t char_to_lut_index(char c) {
+  char ch = toupper(c);
+  if (isAlpha(ch)) {
+    return ch - 'A';
+  } else if (isDigit(ch)) {
+    return ch - '0' + ('Z' - 'A') + 1;
+  }
+  return UNDEFINED_CHAR;
+}
+
+void str_to_morse(char *str) {
+  // loop over all the characters one by one
+  for (int i = 0; str[i] != '\0'; i++) {
+    if (isalnum(str[i])){
+      size_t index = char_to_lut_index(str[i]);
+      if (index == UNDEFINED_CHAR) {
+        continue;
+      }
+      int code = pgm_read_byte(lookup + index);
+      int length = code & length_mask;
+      // extract bit information (dot / dash about a given character)
+      for (int j = 7; j >= 8 - length; j--) {
+        int bit = bitRead(code, j);
+        digitalWrite(OUTPUT_PIN, HIGH);
+        if (bit == 0) {
+          // dot
+          delay(DOT_PULSE_DURATION);
+        } else {
+          // dash
+          delay(DOT_PULSE_DURATION * 3);
+        }
+        // inter element gap
+        digitalWrite(OUTPUT_PIN, LOW);
+        delay(DOT_PULSE_DURATION);
+      }
+      // short gap between letters
+      digitalWrite(OUTPUT_PIN, LOW);
+      delay(DOT_PULSE_DURATION * 3);
+    } else if (isSpace(str[i])) {
+      // meduim gap between words
+
+      digitalWrite(OUTPUT_PIN, LOW);
+      delay(DOT_PULSE_DURATION * 4); // this is correct I have set it to 4 not
+    }
+  }
 }
