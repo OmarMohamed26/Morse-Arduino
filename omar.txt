@@ -1,0 +1,8 @@
+[] --> indicates long gaps in terms of unit time
+short gaps between dots and dashes or ommited for ease for reading
+
+--- [3] -- [3] .- [3] .-. [7] Omar
+
+-- [3] --- [3] .... [3] .- [3] -- [3] . [3] -.. == Mohamed
+
+
